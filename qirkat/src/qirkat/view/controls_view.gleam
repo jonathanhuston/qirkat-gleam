@@ -1,0 +1,301 @@
+import gleam/int
+import gleam/list
+import lustre/attribute.{attribute}
+import lustre/element.{type Element}
+import lustre/element/html
+import lustre/element/svg
+import lustre/event
+import qirkat/player.{type Player, Dark, Light}
+
+pub type Scores {
+  Scores(light_wins: Int, dark_wins: Int, draws: Int)
+}
+
+pub fn render_score_bar(scores: Scores) -> Element(msg) {
+  html.div(
+    [
+      attribute("style", score_bar_style()),
+    ],
+    [
+      render_score_dot(Light),
+      html.span(
+        [attribute("style", "color: #D2B48C; margin: 0 4px;")],
+        [element.text(int.to_string(scores.light_wins))],
+      ),
+      html.span(
+        [attribute("style", "color: #888; margin: 0 8px;")],
+        [element.text("-")],
+      ),
+      html.span(
+        [attribute("style", "color: #A0522D; margin: 0 4px;")],
+        [element.text(int.to_string(scores.dark_wins))],
+      ),
+      render_score_dot(Dark),
+      html.span(
+        [attribute("style", "color: #888; margin: 0 8px;")],
+        [element.text("  Draws: " <> int.to_string(scores.draws))],
+      ),
+    ],
+  )
+}
+
+fn render_score_dot(player: Player) -> Element(msg) {
+  let #(fill, stroke) = case player {
+    Light -> #("#000", "#D2B48C")
+    Dark -> #("#A0522D", "#5C3317")
+  }
+  svg.svg(
+    [
+      attribute("width", "20"),
+      attribute("height", "20"),
+      attribute("viewBox", "0 0 20 20"),
+      attribute("style", "vertical-align: middle;"),
+    ],
+    [
+      svg.circle([
+        attribute("cx", "10"),
+        attribute("cy", "10"),
+        attribute("r", "7"),
+        attribute("fill", fill),
+        attribute("stroke", stroke),
+        attribute("stroke-width", "2"),
+      ]),
+    ],
+  )
+}
+
+pub fn render_setup_buttons(
+  on_zero: msg,
+  on_one: msg,
+  on_two: msg,
+) -> Element(msg) {
+  html.div(
+    [attribute("style", button_bar_style())],
+    [
+      render_button("0 Players", on_zero),
+      render_button("1 Player", on_one),
+      render_button("2 Players", on_two),
+    ],
+  )
+}
+
+pub fn render_playing_buttons(
+  on_undo: msg,
+  on_resign: msg,
+  on_quit: msg,
+  on_redo: msg,
+  can_undo: Bool,
+  can_redo: Bool,
+  allow_takebacks: Bool,
+) -> Element(msg) {
+  html.div(
+    [attribute("style", button_bar_style())],
+    [
+      case allow_takebacks {
+        True -> render_button_enabled("\u{2190}", on_undo, can_undo)
+        False -> element.none()
+      },
+      render_button("Resign", on_resign),
+      render_button("Quit", on_quit),
+      case allow_takebacks {
+        True -> render_button_enabled("\u{2192}", on_redo, can_redo)
+        False -> element.none()
+      },
+    ],
+  )
+}
+
+pub fn render_game_over_buttons(
+  on_new_game: msg,
+  on_quit: msg,
+) -> Element(msg) {
+  html.div(
+    [attribute("style", button_bar_style())],
+    [
+      render_button("New Game", on_new_game),
+      render_button("Quit", on_quit),
+    ],
+  )
+}
+
+pub fn render_turn_indicator(current_player: Player) -> Element(msg) {
+  let #(fill, stroke) = case current_player {
+    Light -> #("#000", "#D2B48C")
+    Dark -> #("#A0522D", "#5C3317")
+  }
+  html.div(
+    [attribute("style", "text-align: center; padding: 8px 0;")],
+    [
+      svg.svg(
+        [
+          attribute("width", "16"),
+          attribute("height", "16"),
+          attribute("viewBox", "0 0 16 16"),
+          attribute("style", "vertical-align: middle;"),
+        ],
+        [
+          svg.circle([
+            attribute("cx", "8"),
+            attribute("cy", "8"),
+            attribute("r", "6"),
+            attribute("fill", fill),
+            attribute("stroke", stroke),
+            attribute("stroke-width", "1.5"),
+          ]),
+        ],
+      ),
+      html.span(
+        [attribute("style", "color: #888; margin-left: 6px; font-size: 14px;")],
+        [
+          element.text(case current_player {
+            Light -> "Light's turn"
+            Dark -> "Dark's turn"
+          }),
+        ],
+      ),
+    ],
+  )
+}
+
+pub fn render_game_over_message(
+  winner: Result(Player, Nil),
+) -> Element(msg) {
+  let msg_text = case winner {
+    Ok(Light) -> "Light wins!"
+    Ok(Dark) -> "Dark wins!"
+    Error(_) -> "Draw!"
+  }
+  html.div(
+    [
+      attribute(
+        "style",
+        "text-align: center; color: #FFD700; font-size: 20px; font-weight: bold; padding: 8px 0;",
+      ),
+    ],
+    [element.text(msg_text)],
+  )
+}
+
+pub fn render_settings(
+  ai_strength: Int,
+  show_moves: Bool,
+  allow_takebacks: Bool,
+  on_strength: fn(Int) -> msg,
+  on_toggle_moves: msg,
+  on_toggle_takebacks: msg,
+) -> Element(msg) {
+  html.div(
+    [
+      attribute(
+        "style",
+        "text-align: center; padding: 12px; color: #888; font-size: 13px;",
+      ),
+    ],
+    [
+      html.div(
+        [attribute("style", "margin-bottom: 8px;")],
+        [
+          html.span([], [element.text("AI Strength: ")]),
+          render_strength_selector(ai_strength, on_strength),
+        ],
+      ),
+      html.div(
+        [attribute("style", "margin-bottom: 4px;")],
+        [
+          render_toggle("Show valid moves", show_moves, on_toggle_moves),
+        ],
+      ),
+      html.div(
+        [],
+        [
+          render_toggle("Allow takebacks", allow_takebacks, on_toggle_takebacks),
+        ],
+      ),
+    ],
+  )
+}
+
+fn render_strength_selector(
+  current: Int,
+  on_select: fn(Int) -> msg,
+) -> Element(msg) {
+  html.span(
+    [],
+    list.map([0, 1, 2, 3, 4, 5, 6, 7, 8], fn(n) {
+      let style = case n == current {
+        True ->
+          "background: #4488ff; color: #fff; border: 1px solid #4488ff; padding: 2px 6px; margin: 0 1px; cursor: pointer; font-size: 12px; border-radius: 3px;"
+        False ->
+          "background: #333; color: #888; border: 1px solid #555; padding: 2px 6px; margin: 0 1px; cursor: pointer; font-size: 12px; border-radius: 3px;"
+      }
+      html.button(
+        [
+          attribute("style", style),
+          event.on_click(on_select(n)),
+        ],
+        [element.text(int.to_string(n))],
+      )
+    }),
+  )
+}
+
+fn render_toggle(label: String, active: Bool, on_toggle: msg) -> Element(msg) {
+  html.label(
+    [
+      attribute("style", "cursor: pointer; user-select: none;"),
+    ],
+    [
+      html.input([
+        attribute("type", "checkbox"),
+        attribute.checked(active),
+        event.on_click(on_toggle),
+        attribute("style", "margin-right: 4px; cursor: pointer;"),
+      ]),
+      element.text(label),
+    ],
+  )
+}
+
+fn render_button(label: String, on_click: msg) -> Element(msg) {
+  html.button(
+    [
+      attribute("style", button_style()),
+      event.on_click(on_click),
+    ],
+    [element.text(label)],
+  )
+}
+
+fn render_button_enabled(
+  label: String,
+  on_click: msg,
+  enabled: Bool,
+) -> Element(msg) {
+  html.button(
+    [
+      attribute("style", case enabled {
+        True -> button_style()
+        False -> disabled_button_style()
+      }),
+      attribute.disabled(!enabled),
+      event.on_click(on_click),
+    ],
+    [element.text(label)],
+  )
+}
+
+fn score_bar_style() -> String {
+  "display: flex; justify-content: center; align-items: center; padding: 8px 0; font-family: monospace; font-size: 16px;"
+}
+
+fn button_bar_style() -> String {
+  "display: flex; justify-content: center; gap: 8px; padding: 8px 0;"
+}
+
+fn button_style() -> String {
+  "background: #333; color: #ccc; border: 1px solid #555; padding: 6px 16px; cursor: pointer; font-size: 14px; border-radius: 4px; font-family: monospace;"
+}
+
+fn disabled_button_style() -> String {
+  "background: #222; color: #555; border: 1px solid #333; padding: 6px 16px; cursor: default; font-size: 14px; border-radius: 4px; font-family: monospace;"
+}
