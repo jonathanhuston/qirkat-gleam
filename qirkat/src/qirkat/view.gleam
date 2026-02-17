@@ -2,12 +2,14 @@ import gleam/list
 import lustre/attribute.{attribute}
 import lustre/element.{type Element}
 import lustre/element/html
-import qirkat/game.{GameOver, MidJump, Playing, Setup}
+import qirkat/board
+import qirkat/game.{ChooseSide, GameOver, MidJump, Playing, Setup}
 import qirkat/model.{
-  type Model, type Msg, BoardClick, Quit, Redo, Resign,
+  type Model, type Msg, BoardClick, PickSide, Quit, Redo, Resign,
   SetAiStrength, SetPlayers, ToggleShowMoves, ToggleTakebacks, Undo,
 }
 import qirkat/move
+import qirkat/player.{Dark, Light}
 import qirkat/position.{type Position}
 import qirkat/view/board_view
 import qirkat/view/controls_view.{Scores}
@@ -35,16 +37,12 @@ fn render_phase(model: Model) -> Element(Msg) {
   case model.game.phase {
     Setup ->
       html.div([], [
-        board_view.render_board(
-          model.game.board,
-          Error(Nil),
-          [],
-          BoardClick,
-        ),
-        controls_view.render_setup_buttons(
+        board_view.render_board(board.empty(), Error(Nil), [], BoardClick),
+        controls_view.render_setup_controls(
           SetPlayers(0),
           SetPlayers(1),
           SetPlayers(2),
+          Quit,
         ),
         controls_view.render_settings(
           model.ai_strength,
@@ -56,6 +54,12 @@ fn render_phase(model: Model) -> Element(Msg) {
         ),
       ])
 
+    ChooseSide ->
+      html.div([], [
+        board_view.render_board(board.empty(), Error(Nil), [], BoardClick),
+        controls_view.render_choose_side(PickSide(Light), PickSide(Dark)),
+      ])
+
     Playing -> render_playing(model)
 
     MidJump(pos) -> {
@@ -64,7 +68,7 @@ fn render_phase(model: Model) -> Element(Msg) {
       let destinations = list.map(jumps, fn(j) { j.to })
       html.div([], [
         render_board_with_midjump(model, pos, destinations),
-        controls_view.render_playing_buttons(
+        controls_view.render_playing_controls(
           Undo,
           Resign,
           Quit,
@@ -85,10 +89,11 @@ fn render_phase(model: Model) -> Element(Msg) {
           [],
           BoardClick,
         ),
-        controls_view.render_setup_buttons(
+        controls_view.render_setup_controls(
           SetPlayers(0),
           SetPlayers(1),
           SetPlayers(2),
+          Quit,
         ),
         controls_view.render_game_over_message(winner),
       ])
@@ -96,7 +101,6 @@ fn render_phase(model: Model) -> Element(Msg) {
 }
 
 fn render_playing(model: Model) -> Element(Msg) {
-  // Show ALL valid moves for the current player when show_moves is on
   let valid_moves = case model.show_moves {
     True ->
       move.generate_all_moves(model.game.board, model.game.current_player)
@@ -110,7 +114,7 @@ fn render_playing(model: Model) -> Element(Msg) {
       valid_moves,
       BoardClick,
     ),
-    controls_view.render_playing_buttons(
+    controls_view.render_playing_controls(
       Undo,
       Resign,
       Quit,

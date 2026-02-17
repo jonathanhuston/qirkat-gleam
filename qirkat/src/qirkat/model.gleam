@@ -3,9 +3,11 @@ import lustre/effect.{type Effect}
 import qirkat/ai
 import qirkat/board
 import qirkat/ffi
-import qirkat/game.{type GameState, GameOver, GameState, MidJump, Playing, Setup}
+import qirkat/game.{
+  type GameState, ChooseSide, GameOver, GameState, MidJump, Playing, Setup,
+}
 import qirkat/move
-import qirkat/player.{Dark, Light}
+import qirkat/player.{type Player, Dark, Light}
 import qirkat/position.{type Position}
 
 pub type PlayerMode {
@@ -31,12 +33,12 @@ pub type Model {
 
 pub type Msg {
   SetPlayers(Int)
+  PickSide(Player)
   BoardClick(Position)
   Undo
   Redo
   Resign
   Quit
-  NewGame
   AiMove
   SetAiStrength(Int)
   ToggleShowMoves
@@ -71,12 +73,12 @@ pub fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
 pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
   case msg {
     SetPlayers(n) -> handle_set_players(model, n)
+    PickSide(player) -> handle_pick_side(model, player)
     BoardClick(pos) -> handle_board_click(model, pos)
     Undo -> handle_undo(model)
     Redo -> handle_redo(model)
     Resign -> handle_resign(model)
     Quit -> handle_quit(model)
-    NewGame -> handle_new_game(model)
     AiMove -> handle_ai_move(model)
     SetAiStrength(n) -> #(Model(..model, ai_strength: n), effect.none())
     ToggleShowMoves -> #(
@@ -91,10 +93,43 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
 }
 
 fn handle_set_players(model: Model, n: Int) -> #(Model, Effect(Msg)) {
-  let #(light_mode, dark_mode) = case n {
-    0 -> #(Computer, Computer)
-    1 -> #(Human, Computer)
-    _ -> #(Human, Human)
+  case n {
+    1 -> {
+      // Go to ChooseSide phase
+      let new_model =
+        Model(
+          ..model,
+          game: GameState(..model.game, phase: ChooseSide),
+          selected: Error(Nil),
+          num_players: 1,
+        )
+      #(new_model, effect.none())
+    }
+    _ -> {
+      let #(light_mode, dark_mode) = case n {
+        0 -> #(Computer, Computer)
+        _ -> #(Human, Human)
+      }
+      let new_game = game.new_game()
+      let new_model =
+        Model(
+          ..model,
+          game: new_game,
+          selected: Error(Nil),
+          num_players: n,
+          light_mode: light_mode,
+          dark_mode: dark_mode,
+        )
+      let eff = maybe_schedule_ai(new_model)
+      #(new_model, eff)
+    }
+  }
+}
+
+fn handle_pick_side(model: Model, player: Player) -> #(Model, Effect(Msg)) {
+  let #(light_mode, dark_mode) = case player {
+    Light -> #(Human, Computer)
+    Dark -> #(Computer, Human)
   }
   let new_game = game.new_game()
   let new_model =
@@ -102,11 +137,10 @@ fn handle_set_players(model: Model, n: Int) -> #(Model, Effect(Msg)) {
       ..model,
       game: new_game,
       selected: Error(Nil),
-      num_players: n,
+      num_players: 1,
       light_mode: light_mode,
       dark_mode: dark_mode,
     )
-  // If it's computer's turn, schedule AI move
   let eff = maybe_schedule_ai(new_model)
   #(new_model, eff)
 }
@@ -120,16 +154,13 @@ fn handle_board_click(model: Model, pos: Position) -> #(Model, Effect(Msg)) {
 }
 
 fn handle_playing_click(model: Model, pos: Position) -> #(Model, Effect(Msg)) {
-  // Only allow clicks when it's a human player's turn
   case is_human_turn(model) {
     False -> #(model, effect.none())
     True -> {
       let current = model.game.current_player
-      // Check if clicking on own piece (select it)
       case board.is_occupied_by(model.game.board, pos, current) {
         True -> #(Model(..model, selected: Ok(pos)), effect.none())
         False -> {
-          // Check if we have a selected piece and this is a valid destination
           case model.selected {
             Error(_) -> #(model, effect.none())
             Ok(sel_pos) -> try_move(model, sel_pos, pos)
@@ -150,7 +181,6 @@ fn try_move(
   let moves_from =
     list.filter(all_moves, fn(m) { move.move_from(m) == from })
 
-  // For steps, find exact match. For jumps, find one that starts with from->to
   let matching =
     list.find(moves_from, fn(m) {
       case m {
@@ -176,10 +206,8 @@ fn try_move(
           #(new_model2, eff)
         }
         move.Jump(segments) -> {
-          // For jumps, we do segment-by-segment for multi-jump UI
           case segments {
             [first_seg] -> {
-              // Single jump - apply directly
               let new_game = game.begin_jump(model.game, first_seg)
               let new_model =
                 Model(..model, game: new_game, selected: Error(Nil))
@@ -188,7 +216,6 @@ fn try_move(
               #(new_model2, eff)
             }
             [first_seg, ..] -> {
-              // Multi-jump - begin with first segment
               let new_game = game.begin_jump(model.game, first_seg)
               let new_model =
                 Model(..model, game: new_game, selected: Error(Nil))
@@ -244,7 +271,6 @@ fn handle_ai_move(model: Model) -> #(Model, Effect(Msg)) {
         )
       {
         Ok(m) -> {
-          // For AI, apply the complete move at once
           let new_game = game.apply_move(model.game, m)
           let new_model =
             Model(..model, game: new_game, selected: Error(Nil))
@@ -255,10 +281,7 @@ fn handle_ai_move(model: Model) -> #(Model, Effect(Msg)) {
         Error(_) -> #(model, effect.none())
       }
     }
-    MidJump(_pos) -> {
-      // AI shouldn't be in MidJump since it applies full moves
-      #(model, effect.none())
-    }
+    MidJump(_pos) -> #(model, effect.none())
     _ -> #(model, effect.none())
   }
 }
@@ -307,13 +330,6 @@ fn handle_quit(model: Model) -> #(Model, Effect(Msg)) {
     ),
     effect.none(),
   )
-}
-
-fn handle_new_game(model: Model) -> #(Model, Effect(Msg)) {
-  let new_game = game.new_game()
-  let new_model = Model(..model, game: new_game, selected: Error(Nil))
-  let eff = maybe_schedule_ai(new_model)
-  #(new_model, eff)
 }
 
 fn is_human_turn(model: Model) -> Bool {

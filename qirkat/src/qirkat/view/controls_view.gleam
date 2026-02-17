@@ -13,9 +13,7 @@ pub type Scores {
 
 pub fn render_score_bar(scores: Scores) -> Element(msg) {
   html.div(
-    [
-      attribute("style", score_bar_style()),
-    ],
+    [attribute("style", score_bar_style())],
     [
       render_score_dot(Light),
       html.span(
@@ -70,7 +68,6 @@ fn render_half_dot() -> Element(msg) {
       attribute("style", "vertical-align: middle;"),
     ],
     [
-      // Left half: light
       svg.circle([
         attribute("cx", "10"),
         attribute("cy", "10"),
@@ -80,7 +77,6 @@ fn render_half_dot() -> Element(msg) {
         attribute("stroke-width", "2"),
         attribute("clip-path", "inset(0 50% 0 0)"),
       ]),
-      // Right half: dark
       svg.circle([
         attribute("cx", "10"),
         attribute("cy", "10"),
@@ -94,22 +90,95 @@ fn render_half_dot() -> Element(msg) {
   )
 }
 
-pub fn render_setup_buttons(
+// --- Setup controls: [0] [1] [2] [Quit] + "How many players?" ---
+
+pub fn render_setup_controls(
   on_zero: msg,
   on_one: msg,
   on_two: msg,
+  on_quit: msg,
 ) -> Element(msg) {
   html.div(
-    [attribute("style", button_bar_style())],
+    [attribute("style", "text-align: center; padding: 8px 0;")],
     [
-      render_button("0 Players", on_zero),
-      render_button("1 Player", on_one),
-      render_button("2 Players", on_two),
+      html.div(
+        [attribute("style", button_row_style())],
+        [
+          render_cell_button("0", on_zero),
+          render_cell_button("1", on_one),
+          render_cell_button("2", on_two),
+          render_cell_button_last("Quit", on_quit),
+        ],
+      ),
+      html.div(
+        [attribute("style", prompt_style())],
+        [element.text("How many players?")],
+      ),
     ],
   )
 }
 
-pub fn render_playing_buttons(
+// --- Choose side: [light-circle] [dark-circle] + "Choose your side" ---
+
+pub fn render_choose_side(on_light: msg, on_dark: msg) -> Element(msg) {
+  html.div(
+    [attribute("style", "text-align: center; padding: 8px 0;")],
+    [
+      html.div(
+        [attribute("style", button_row_style())],
+        [
+          render_circle_button(Light, on_light, cell_button_style()),
+          render_circle_button(Dark, on_dark, cell_button_last_style()),
+        ],
+      ),
+      html.div(
+        [attribute("style", prompt_style())],
+        [element.text("Choose your side")],
+      ),
+    ],
+  )
+}
+
+fn render_circle_button(
+  player: Player,
+  on_click: msg,
+  style: String,
+) -> Element(msg) {
+  let #(stroke_color) = case player {
+    Light -> #("#D2B48C")
+    Dark -> #("#A0522D")
+  }
+  html.button(
+    [
+      attribute("style", style),
+      event.on_click(on_click),
+    ],
+    [
+      svg.svg(
+        [
+          attribute("width", "20"),
+          attribute("height", "20"),
+          attribute("viewBox", "0 0 20 20"),
+          attribute("style", "vertical-align: middle;"),
+        ],
+        [
+          svg.circle([
+            attribute("cx", "10"),
+            attribute("cy", "10"),
+            attribute("r", "7"),
+            attribute("fill", "#000"),
+            attribute("stroke", stroke_color),
+            attribute("stroke-width", "2.5"),
+          ]),
+        ],
+      ),
+    ],
+  )
+}
+
+// --- Playing controls: ← [Resign] [Quit] → ---
+
+pub fn render_playing_controls(
   on_undo: msg,
   on_resign: msg,
   on_quit: msg,
@@ -119,34 +188,58 @@ pub fn render_playing_buttons(
   allow_takebacks: Bool,
 ) -> Element(msg) {
   html.div(
-    [attribute("style", button_bar_style())],
+    [
+      attribute(
+        "style",
+        "display: flex; justify-content: center; align-items: center; gap: 12px; padding: 8px 0;",
+      ),
+    ],
     [
       case allow_takebacks {
-        True -> render_button_enabled("\u{2190}", on_undo, can_undo)
+        True -> render_arrow("\u{2190}", on_undo, can_undo)
         False -> element.none()
       },
-      render_button("Resign", on_resign),
-      render_button("Quit", on_quit),
+      html.div(
+        [attribute("style", button_row_style())],
+        [
+          render_cell_button("Resign", on_resign),
+          render_cell_button_last("Quit", on_quit),
+        ],
+      ),
       case allow_takebacks {
-        True -> render_button_enabled("\u{2192}", on_redo, can_redo)
+        True -> render_arrow("\u{2192}", on_redo, can_redo)
         False -> element.none()
       },
     ],
   )
 }
 
-pub fn render_game_over_buttons(
-  on_new_game: msg,
-  on_quit: msg,
-) -> Element(msg) {
-  html.div(
-    [attribute("style", button_bar_style())],
+fn render_arrow(label: String, on_click: msg, enabled: Bool) -> Element(msg) {
+  let color = case enabled {
+    True -> "#ccc"
+    False -> "#444"
+  }
+  html.button(
     [
-      render_button("New Game", on_new_game),
-      render_button("Quit", on_quit),
+      attribute(
+        "style",
+        "background: none; border: none; color: "
+          <> color
+          <> "; font-size: 20px; cursor: "
+          <> case enabled {
+          True -> "pointer"
+          False -> "default"
+        }
+          <> "; padding: 4px 8px; font-family: monospace;",
+      ),
+      attribute.disabled(!enabled),
+      event.on_click(on_click),
     ],
+    [element.text(label)],
   )
 }
+
+// --- Turn indicator ---
 
 pub fn render_turn_indicator(current_player: Player) -> Element(msg) {
   let #(fill, stroke) = case current_player {
@@ -174,18 +267,11 @@ pub fn render_turn_indicator(current_player: Player) -> Element(msg) {
           ]),
         ],
       ),
-      html.span(
-        [attribute("style", "color: #888; margin-left: 6px; font-size: 14px;")],
-        [
-          element.text(case current_player {
-            Light -> "Light's turn"
-            Dark -> "Dark's turn"
-          }),
-        ],
-      ),
     ],
   )
 }
+
+// --- Game over message ---
 
 pub fn render_game_over_message(
   winner: Result(Player, Nil),
@@ -247,6 +333,8 @@ pub fn render_game_over_message(
   }
 }
 
+// --- Settings ---
+
 pub fn render_settings(
   ai_strength: Int,
   show_moves: Bool,
@@ -272,14 +360,16 @@ pub fn render_settings(
       ),
       html.div(
         [attribute("style", "margin-bottom: 4px;")],
-        [
-          render_toggle("Show valid moves", show_moves, on_toggle_moves),
-        ],
+        [render_toggle("Show valid moves", show_moves, on_toggle_moves)],
       ),
       html.div(
         [],
         [
-          render_toggle("Allow takebacks", allow_takebacks, on_toggle_takebacks),
+          render_toggle(
+            "Allow takebacks",
+            allow_takebacks,
+            on_toggle_takebacks,
+          ),
         ],
       ),
     ],
@@ -300,10 +390,7 @@ fn render_strength_selector(
           "background: #333; color: #888; border: 1px solid #555; padding: 2px 6px; margin: 0 1px; cursor: pointer; font-size: 12px; border-radius: 3px;"
       }
       html.button(
-        [
-          attribute("style", style),
-          event.on_click(on_select(n)),
-        ],
+        [attribute("style", style), event.on_click(on_select(n))],
         [element.text(int.to_string(n))],
       )
     }),
@@ -312,9 +399,7 @@ fn render_strength_selector(
 
 fn render_toggle(label: String, active: Bool, on_toggle: msg) -> Element(msg) {
   html.label(
-    [
-      attribute("style", "cursor: pointer; user-select: none;"),
-    ],
+    [attribute("style", "cursor: pointer; user-select: none;")],
     [
       html.input([
         attribute("type", "checkbox"),
@@ -327,46 +412,44 @@ fn render_toggle(label: String, active: Bool, on_toggle: msg) -> Element(msg) {
   )
 }
 
-fn render_button(label: String, on_click: msg) -> Element(msg) {
+// --- Shared button styles ---
+
+fn render_cell_button(label: String, on_click: msg) -> Element(msg) {
   html.button(
     [
-      attribute("style", button_style()),
+      attribute("style", cell_button_style()),
       event.on_click(on_click),
     ],
     [element.text(label)],
   )
 }
 
-fn render_button_enabled(
-  label: String,
-  on_click: msg,
-  enabled: Bool,
-) -> Element(msg) {
+fn render_cell_button_last(label: String, on_click: msg) -> Element(msg) {
   html.button(
     [
-      attribute("style", case enabled {
-        True -> button_style()
-        False -> disabled_button_style()
-      }),
-      attribute.disabled(!enabled),
+      attribute("style", cell_button_last_style()),
       event.on_click(on_click),
     ],
     [element.text(label)],
   )
+}
+
+fn button_row_style() -> String {
+  "display: inline-flex; border: 1px solid #888;"
+}
+
+fn cell_button_style() -> String {
+  "background: none; color: #D2B48C; border: none; border-right: 1px solid #888; padding: 8px 24px; cursor: pointer; font-size: 15px; font-family: monospace; min-width: 60px;"
+}
+
+fn cell_button_last_style() -> String {
+  "background: none; color: #D2B48C; border: none; padding: 8px 24px; cursor: pointer; font-size: 15px; font-family: monospace; min-width: 60px;"
 }
 
 fn score_bar_style() -> String {
   "display: flex; justify-content: center; align-items: center; padding: 8px 0; font-family: monospace; font-size: 16px;"
 }
 
-fn button_bar_style() -> String {
-  "display: flex; justify-content: center; gap: 8px; padding: 8px 0;"
-}
-
-fn button_style() -> String {
-  "background: #333; color: #ccc; border: 1px solid #555; padding: 6px 16px; cursor: pointer; font-size: 14px; border-radius: 4px; font-family: monospace;"
-}
-
-fn disabled_button_style() -> String {
-  "background: #222; color: #555; border: 1px solid #333; padding: 6px 16px; cursor: default; font-size: 14px; border-radius: 4px; font-family: monospace;"
+fn prompt_style() -> String {
+  "color: #D2B48C; font-size: 15px; padding: 12px 0; font-family: monospace;"
 }

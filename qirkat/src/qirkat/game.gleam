@@ -9,6 +9,7 @@ import qirkat/position.{Position}
 
 pub type Phase {
   Setup
+  ChooseSide
   Playing
   MidJump(pos: position.Position)
   GameOver(winner: Result(Player, Nil))
