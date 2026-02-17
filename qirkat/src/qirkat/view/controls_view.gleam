@@ -41,8 +41,8 @@ pub fn render_score_bar(scores: Scores) -> Element(msg) {
 
 fn render_score_dot(player: Player) -> Element(msg) {
   let #(fill, stroke) = case player {
-    Light -> #("#000", "#D2B48C")
-    Dark -> #("#A0522D", "#5C3317")
+    Light -> #("#D2B48C", "#A89060")
+    Dark -> #("#A0522D", "#7A3B1E")
   }
   svg.svg(
     [
@@ -120,8 +120,8 @@ pub fn render_game_over_buttons(
 
 pub fn render_turn_indicator(current_player: Player) -> Element(msg) {
   let #(fill, stroke) = case current_player {
-    Light -> #("#000", "#D2B48C")
-    Dark -> #("#A0522D", "#5C3317")
+    Light -> #("#D2B48C", "#A89060")
+    Dark -> #("#A0522D", "#7A3B1E")
   }
   html.div(
     [attribute("style", "text-align: center; padding: 8px 0;")],
