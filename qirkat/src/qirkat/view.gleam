@@ -23,6 +23,7 @@ pub fn view(model: Model) -> Element(Msg) {
       ),
     ],
     [
+      html.style([], "html, body { margin: 0; padding: 0; background: #000; }"),
       controls_view.render_score_bar(Scores(
         model.light_wins,
         model.dark_wins,
