@@ -22,6 +22,8 @@ const piece_radius = 18.0
 
 const piece_stroke_width = 3.5
 
+const dot_radius = 5.0
+
 fn pos_to_xy(pos: Position) -> #(Float, Float) {
   let x = padding +. int.to_float(pos.col) *. grid_size
   let y = padding +. int.to_float(pos.row) *. grid_size
@@ -46,25 +48,12 @@ pub fn render_board(
       ),
     ],
     list.flatten([
-      [render_border()],
       render_grid_lines(),
-      render_valid_move_indicators(selected, valid_moves),
+      render_valid_move_indicators(valid_moves),
       render_pieces(board, selected),
       render_click_targets(on_click),
     ]),
   )
-}
-
-fn render_border() -> Element(msg) {
-  svg.rect([
-    attribute("x", ftoa(padding -. 5.0)),
-    attribute("y", ftoa(padding -. 5.0)),
-    attribute("width", ftoa(board_size +. 10.0)),
-    attribute("height", ftoa(board_size +. 10.0)),
-    attribute("fill", "none"),
-    attribute("stroke", "#555"),
-    attribute("stroke-width", "2"),
-  ])
 }
 
 fn render_grid_lines() -> List(Element(msg)) {
@@ -128,28 +117,31 @@ fn render_grid_lines() -> List(Element(msg)) {
   list.flatten([horizontal, vertical, diagonals])
 }
 
-fn render_valid_move_indicators(
-  selected: Result(Position, Nil),
-  valid_moves: List(Move),
-) -> List(Element(msg)) {
-  case selected {
-    Error(_) -> []
-    Ok(sel_pos) -> {
-      let #(sx, sy) = pos_to_xy(sel_pos)
-      list.map(valid_moves, fn(m) {
-        let dest = move.move_to(m)
-        let #(dx, dy) = pos_to_xy(dest)
-        svg.line([
-          attribute("x1", ftoa(sx)),
-          attribute("y1", ftoa(sy)),
-          attribute("x2", ftoa(dx)),
-          attribute("y2", ftoa(dy)),
-          attribute("stroke", "#4488ff"),
-          attribute("stroke-width", "3"),
-        ])
-      })
-    }
-  }
+/// Render blue lines from each piece to its valid move destinations,
+/// plus blue dots at each destination.
+fn render_valid_move_indicators(valid_moves: List(Move)) -> List(Element(msg)) {
+  list.flat_map(valid_moves, fn(m) {
+    let from = move.move_from(m)
+    let dest = move.move_to(m)
+    let #(sx, sy) = pos_to_xy(from)
+    let #(dx, dy) = pos_to_xy(dest)
+    [
+      svg.line([
+        attribute("x1", ftoa(sx)),
+        attribute("y1", ftoa(sy)),
+        attribute("x2", ftoa(dx)),
+        attribute("y2", ftoa(dy)),
+        attribute("stroke", "#4488ff"),
+        attribute("stroke-width", "3"),
+      ]),
+      svg.circle([
+        attribute("cx", ftoa(dx)),
+        attribute("cy", ftoa(dy)),
+        attribute("r", ftoa(dot_radius)),
+        attribute("fill", "#4488ff"),
+      ]),
+    ]
+  })
 }
 
 fn render_pieces(
@@ -199,41 +191,6 @@ fn render_click_targets(on_click: fn(Position) -> msg) -> List(Element(msg)) {
       ])
     })
   })
-}
-
-/// Render for MidJump: show the jumping piece and available landing dots
-pub fn render_midjump_indicators(
-  pos: Position,
-  destinations: List(Position),
-) -> List(Element(msg)) {
-  let #(sx, sy) = pos_to_xy(pos)
-
-  // Highlight the jumping piece
-  let highlight =
-    svg.circle([
-      attribute("cx", ftoa(sx)),
-      attribute("cy", ftoa(sy)),
-      attribute("r", ftoa(piece_radius +. 4.0)),
-      attribute("fill", "none"),
-      attribute("stroke", "#4488ff"),
-      attribute("stroke-width", "2"),
-      attribute("opacity", "0.8"),
-    ])
-
-  let lines =
-    list.map(destinations, fn(dest) {
-      let #(dx, dy) = pos_to_xy(dest)
-      svg.line([
-        attribute("x1", ftoa(sx)),
-        attribute("y1", ftoa(sy)),
-        attribute("x2", ftoa(dx)),
-        attribute("y2", ftoa(dy)),
-        attribute("stroke", "#4488ff"),
-        attribute("stroke-width", "3"),
-      ])
-    })
-
-  [highlight, ..lines]
 }
 
 fn ftoa(f: Float) -> String {

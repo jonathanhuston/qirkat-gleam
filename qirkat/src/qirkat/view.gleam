@@ -3,12 +3,12 @@ import lustre/attribute.{attribute}
 import lustre/element.{type Element}
 import lustre/element/html
 import qirkat/game.{GameOver, MidJump, Playing, Setup}
-import qirkat/position.{type Position}
 import qirkat/model.{
-  type Model, type Msg, BoardClick, NewGame, Quit, Redo, Resign,
+  type Model, type Msg, BoardClick, Quit, Redo, Resign,
   SetAiStrength, SetPlayers, ToggleShowMoves, ToggleTakebacks, Undo,
 }
 import qirkat/move
+import qirkat/position.{type Position}
 import qirkat/view/board_view
 import qirkat/view/controls_view.{Scores}
 
@@ -85,20 +85,22 @@ fn render_phase(model: Model) -> Element(Msg) {
           [],
           BoardClick,
         ),
+        controls_view.render_setup_buttons(
+          SetPlayers(0),
+          SetPlayers(1),
+          SetPlayers(2),
+        ),
         controls_view.render_game_over_message(winner),
-        controls_view.render_game_over_buttons(NewGame, Quit),
       ])
   }
 }
 
 fn render_playing(model: Model) -> Element(Msg) {
-  let valid_moves = case model.selected, model.show_moves {
-    Ok(pos), True -> {
-      let all_moves =
-        move.generate_all_moves(model.game.board, model.game.current_player)
-      list.filter(all_moves, fn(m) { move.move_from(m) == pos })
-    }
-    _, _ -> []
+  // Show ALL valid moves for the current player when show_moves is on
+  let valid_moves = case model.show_moves {
+    True ->
+      move.generate_all_moves(model.game.board, model.game.current_player)
+    False -> []
   }
 
   html.div([], [
@@ -126,8 +128,6 @@ fn render_board_with_midjump(
   pos: Position,
   destinations: List(Position),
 ) -> Element(Msg) {
-  // We render the board normally, then overlay midjump indicators
-  // For simplicity, render the board and pass midjump info through valid_moves display
   let midjump_moves =
     list.map(destinations, fn(d) { move.Step(pos, d) })
   board_view.render_board(

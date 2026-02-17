@@ -19,21 +19,18 @@ pub fn render_score_bar(scores: Scores) -> Element(msg) {
     [
       render_score_dot(Light),
       html.span(
-        [attribute("style", "color: #D2B48C; margin: 0 4px;")],
+        [attribute("style", "color: #D2B48C; margin: 0 6px;")],
         [element.text(int.to_string(scores.light_wins))],
-      ),
-      html.span(
-        [attribute("style", "color: #888; margin: 0 8px;")],
-        [element.text("-")],
-      ),
-      html.span(
-        [attribute("style", "color: #A0522D; margin: 0 4px;")],
-        [element.text(int.to_string(scores.dark_wins))],
       ),
       render_score_dot(Dark),
       html.span(
-        [attribute("style", "color: #888; margin: 0 8px;")],
-        [element.text("  Draws: " <> int.to_string(scores.draws))],
+        [attribute("style", "color: #A0522D; margin: 0 6px;")],
+        [element.text(int.to_string(scores.dark_wins))],
+      ),
+      render_half_dot(),
+      html.span(
+        [attribute("style", "color: #888; margin: 0 6px;")],
+        [element.text(int.to_string(scores.draws))],
       ),
     ],
   )
@@ -59,6 +56,39 @@ fn render_score_dot(player: Player) -> Element(msg) {
         attribute("fill", fill),
         attribute("stroke", stroke),
         attribute("stroke-width", "2"),
+      ]),
+    ],
+  )
+}
+
+fn render_half_dot() -> Element(msg) {
+  svg.svg(
+    [
+      attribute("width", "20"),
+      attribute("height", "20"),
+      attribute("viewBox", "0 0 20 20"),
+      attribute("style", "vertical-align: middle;"),
+    ],
+    [
+      // Left half: light
+      svg.circle([
+        attribute("cx", "10"),
+        attribute("cy", "10"),
+        attribute("r", "7"),
+        attribute("fill", "#D2B48C"),
+        attribute("stroke", "#A89060"),
+        attribute("stroke-width", "2"),
+        attribute("clip-path", "inset(0 50% 0 0)"),
+      ]),
+      // Right half: dark
+      svg.circle([
+        attribute("cx", "10"),
+        attribute("cy", "10"),
+        attribute("r", "7"),
+        attribute("fill", "#A0522D"),
+        attribute("stroke", "#7A3B1E"),
+        attribute("stroke-width", "2"),
+        attribute("clip-path", "inset(0 0 0 50%)"),
       ]),
     ],
   )
@@ -160,20 +190,61 @@ pub fn render_turn_indicator(current_player: Player) -> Element(msg) {
 pub fn render_game_over_message(
   winner: Result(Player, Nil),
 ) -> Element(msg) {
-  let msg_text = case winner {
-    Ok(Light) -> "Light wins!"
-    Ok(Dark) -> "Dark wins!"
-    Error(_) -> "Draw!"
+  case winner {
+    Ok(player) -> {
+      let #(stroke_color, text_color) = case player {
+        Light -> #("#D2B48C", "#D2B48C")
+        Dark -> #("#A0522D", "#A0522D")
+      }
+      html.div(
+        [
+          attribute(
+            "style",
+            "display: flex; justify-content: center; align-items: center; gap: 8px; padding: 12px 0;",
+          ),
+        ],
+        [
+          svg.svg(
+            [
+              attribute("width", "20"),
+              attribute("height", "20"),
+              attribute("viewBox", "0 0 20 20"),
+              attribute("style", "vertical-align: middle;"),
+            ],
+            [
+              svg.circle([
+                attribute("cx", "10"),
+                attribute("cy", "10"),
+                attribute("r", "7"),
+                attribute("fill", "#000"),
+                attribute("stroke", stroke_color),
+                attribute("stroke-width", "2.5"),
+              ]),
+            ],
+          ),
+          html.span(
+            [
+              attribute(
+                "style",
+                "color: " <> text_color <> "; font-size: 16px; font-family: monospace;",
+              ),
+            ],
+            [element.text("wins")],
+          ),
+        ],
+      )
+    }
+    Error(_) ->
+      html.div(
+        [
+          attribute(
+            "style",
+            "text-align: center; color: #888; font-size: 16px; padding: 12px 0; font-family: monospace;",
+          ),
+        ],
+        [element.text("Draw")],
+      )
   }
-  html.div(
-    [
-      attribute(
-        "style",
-        "text-align: center; color: #FFD700; font-size: 20px; font-weight: bold; padding: 8px 0;",
-      ),
-    ],
-    [element.text(msg_text)],
-  )
 }
 
 pub fn render_settings(
