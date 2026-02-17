@@ -19,7 +19,7 @@ pub fn view(model: Model) -> Element(Msg) {
     [
       attribute(
         "style",
-        "background: #000; min-height: 100vh; font-family: monospace; padding: 16px 0;",
+        "background: #000; min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; padding: 16px 0;",
       ),
     ],
     [

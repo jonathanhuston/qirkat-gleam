@@ -230,7 +230,7 @@ fn render_arrow(label: String, on_click: msg, enabled: Bool) -> Element(msg) {
           True -> "pointer"
           False -> "default"
         }
-          <> "; padding: 4px 8px; font-family: monospace;",
+          <> "; padding: 4px 8px;",
       ),
       attribute.disabled(!enabled),
       event.on_click(on_click),
@@ -312,7 +312,7 @@ pub fn render_game_over_message(
             [
               attribute(
                 "style",
-                "color: " <> text_color <> "; font-size: 16px; font-family: monospace;",
+                "color: " <> text_color <> "; font-size: 16px;",
               ),
             ],
             [element.text("wins")],
@@ -325,7 +325,7 @@ pub fn render_game_over_message(
         [
           attribute(
             "style",
-            "text-align: center; color: #888; font-size: 16px; padding: 12px 0; font-family: monospace;",
+            "text-align: center; color: #888; font-size: 16px; padding: 12px 0;",
           ),
         ],
         [element.text("Draw")],
@@ -347,29 +347,30 @@ pub fn render_settings(
     [
       attribute(
         "style",
-        "text-align: center; padding: 12px; color: #888; font-size: 13px;",
+        "text-align: center; padding: 16px 0; color: #D2B48C; font-size: 14px;",
       ),
     ],
     [
       html.div(
-        [attribute("style", "margin-bottom: 8px;")],
+        [attribute("style", "margin-bottom: 12px;")],
         [
-          html.span([], [element.text("AI Strength: ")]),
+          html.span(
+            [attribute("style", "color: #998060; margin-right: 8px;")],
+            [element.text("AI Strength")],
+          ),
           render_strength_selector(ai_strength, on_strength),
         ],
       ),
       html.div(
-        [attribute("style", "margin-bottom: 4px;")],
-        [render_toggle("Show valid moves", show_moves, on_toggle_moves)],
-      ),
-      html.div(
-        [],
         [
-          render_toggle(
-            "Allow takebacks",
-            allow_takebacks,
-            on_toggle_takebacks,
+          attribute(
+            "style",
+            "display: flex; justify-content: center; gap: 20px;",
           ),
+        ],
+        [
+          render_toggle("Show valid moves", show_moves, on_toggle_moves),
+          render_toggle("Allow takebacks", allow_takebacks, on_toggle_takebacks),
         ],
       ),
     ],
@@ -381,13 +382,13 @@ fn render_strength_selector(
   on_select: fn(Int) -> msg,
 ) -> Element(msg) {
   html.span(
-    [],
+    [attribute("style", "display: inline-flex; border: 1px solid #665540;")],
     list.map([0, 1, 2, 3, 4, 5, 6, 7, 8], fn(n) {
       let style = case n == current {
         True ->
-          "background: #4488ff; color: #fff; border: 1px solid #4488ff; padding: 2px 6px; margin: 0 1px; cursor: pointer; font-size: 12px; border-radius: 3px;"
+          "background: #A0522D; color: #fff; border: none; border-right: 1px solid #665540; padding: 3px 8px; cursor: pointer; font-size: 13px;"
         False ->
-          "background: #333; color: #888; border: 1px solid #555; padding: 2px 6px; margin: 0 1px; cursor: pointer; font-size: 12px; border-radius: 3px;"
+          "background: none; color: #998060; border: none; border-right: 1px solid #665540; padding: 3px 8px; cursor: pointer; font-size: 13px;"
       }
       html.button(
         [attribute("style", style), event.on_click(on_select(n))],
@@ -398,14 +399,26 @@ fn render_strength_selector(
 }
 
 fn render_toggle(label: String, active: Bool, on_toggle: msg) -> Element(msg) {
+  let color = case active {
+    True -> "#D2B48C"
+    False -> "#665540"
+  }
   html.label(
-    [attribute("style", "cursor: pointer; user-select: none;")],
+    [
+      attribute(
+        "style",
+        "cursor: pointer; user-select: none; color: " <> color <> ";",
+      ),
+    ],
     [
       html.input([
         attribute("type", "checkbox"),
         attribute.checked(active),
         event.on_click(on_toggle),
-        attribute("style", "margin-right: 4px; cursor: pointer;"),
+        attribute(
+          "style",
+          "margin-right: 6px; cursor: pointer; accent-color: #A0522D;",
+        ),
       ]),
       element.text(label),
     ],
@@ -439,17 +452,17 @@ fn button_row_style() -> String {
 }
 
 fn cell_button_style() -> String {
-  "background: none; color: #D2B48C; border: none; border-right: 1px solid #888; padding: 8px 24px; cursor: pointer; font-size: 15px; font-family: monospace; min-width: 60px;"
+  "background: none; color: #D2B48C; border: none; border-right: 1px solid #888; padding: 8px 24px; cursor: pointer; font-size: 15px; min-width: 60px;"
 }
 
 fn cell_button_last_style() -> String {
-  "background: none; color: #D2B48C; border: none; padding: 8px 24px; cursor: pointer; font-size: 15px; font-family: monospace; min-width: 60px;"
+  "background: none; color: #D2B48C; border: none; padding: 8px 24px; cursor: pointer; font-size: 15px; min-width: 60px;"
 }
 
 fn score_bar_style() -> String {
-  "display: flex; justify-content: center; align-items: center; padding: 8px 0; font-family: monospace; font-size: 16px;"
+  "display: flex; justify-content: center; align-items: center; padding: 8px 0; font-size: 16px;"
 }
 
 fn prompt_style() -> String {
-  "color: #D2B48C; font-size: 15px; padding: 12px 0; font-family: monospace;"
+  "color: #D2B48C; font-size: 15px; padding: 12px 0;"
 }
