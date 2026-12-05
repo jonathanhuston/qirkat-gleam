@@ -15,7 +15,7 @@ Each side has twelve pieces on a board of five points by five, with only the cen
 - A piece captures by jumping over an opponent's piece next to it to the free point beyond, in any direction, backward included.
 - If you can jump, you must. When more than one jump is open, you choose.
 - A piece that can jump again from where it lands must go on jumping until it cannot.
-- A player who cannot move loses.
+- A player who cannot move loses, unless the other player could not move either: then the game is a draw.
 
 To move, click a piece and then the point it should go to. A multiple jump is made one hop at a time.
 
@@ -25,11 +25,11 @@ The start screen asks how many players there are (0, 1 or 2; with one, you then 
 - **Show valid moves** draws a blue line from each piece that can move to the point it can reach.
 - **Allow takebacks** adds the two arrows beside Resign and Quit, which take back and replay one move at a time.
 
-**Resign** gives the game to the other side, and **Quit** goes back to the start screen. The tally above the board counts each side's wins until the page is reloaded.
+**Resign** gives the game to the other side, and **Quit** goes back to the start screen. The tally above the board counts each side's wins, and the draws, until the page is reloaded.
 
 ## What the full app has that this does not
 
-The [app](https://apps.apple.com/us/app/qirkat/id1552978807) comes with documentation, move suggestions, analysis tools and three short stories. It also scores a game as a draw when neither side can move; here the side that moved last wins, and no game is ever scored as a draw.
+The [app](https://apps.apple.com/us/app/qirkat/id1552978807) comes with documentation, move suggestions, analysis tools and three short stories.
 
 Two other limits of this version:
 
@@ -84,7 +84,7 @@ A computer move is scheduled half a second ahead and carries a count of the chan
 
 ## Tests
 
-`gleam test` runs 51 tests: the rules and the search in `test/qirkat_test.gleam`; in `test/board_lines_test.gleam` which points the board's lines join, in the rules and in the drawing; in `test/no_stepping_back_test.gleam` the rule against stepping straight back, and that a game between two computers ends; and in `test/model_test.gleam` when a scheduled computer move is played and when it is dropped.
+`gleam test` runs 58 tests: the rules and the search in `test/qirkat_test.gleam`; in `test/board_lines_test.gleam` which points the board's lines join, in the rules and in the drawing; in `test/no_stepping_back_test.gleam` the rule against stepping straight back, and that a game between two computers ends; in `test/draw_test.gleam` how a game ends when a side cannot move; and in `test/model_test.gleam` when a scheduled computer move is played and when it is dropped.
 
 ## History
 
