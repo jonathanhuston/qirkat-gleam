@@ -8,7 +8,7 @@ Qirkat, also known as alquerque, is a board game that was popular in medieval Sp
 
 ## Playing
 
-Each side has twelve pieces on a board of five points by five, with only the centre point free. Light moves first.
+Each side has twelve pieces on a board of five points by five, with only the centre point free. Every point is joined by a line to the points beside, above and below it; diagonal lines meet only at every other point (the corners, the centre and the points in step with them), as on the app's board. Light moves first.
 
 - A piece moves along a line to the next point, if it is free, forward or sideways but never backward.
 - A piece captures by jumping over an opponent's piece next to it to the free point beyond, in any direction, backward included.
@@ -83,7 +83,7 @@ A computer move is scheduled half a second ahead and carries a count of the chan
 
 ## Tests
 
-`gleam test` runs 28 tests: the rules and the search in `test/qirkat_test.gleam`, and in `test/model_test.gleam` when a scheduled computer move is played and when it is dropped.
+`gleam test` runs 40 tests: the rules and the search in `test/qirkat_test.gleam`; in `test/board_lines_test.gleam` which points the board's lines join, in the rules and in the drawing; and in `test/model_test.gleam` when a scheduled computer move is played and when it is dropped.
 
 ## History
 
