@@ -50,7 +50,7 @@ gleam run -m lustre/dev build    # dist/qirkat.js
 
 The first run of either `lustre/dev` command downloads [Bun](https://bun.sh) into `.lustre/`, to bundle the JavaScript.
 
-`build` writes the bundle only, because `gleam.toml` sets `no_html = true`. To serve it, put a page like this one beside it:
+`build` writes the bundle only, because `gleam.toml` sets `no_html = true`. The page that serves it, `dist/index.html`, is kept by hand, and both are in the repository: `qirkat/dist/` is the game as it is served, so after a change to the source, run `build` and commit `dist/qirkat.js` with it. The page is this:
 
 ```html
 <!doctype html>

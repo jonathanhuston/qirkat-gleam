@@ -1,0 +1,9 @@
+*.beam
+*.ez
+/build
+erl_crash.dump
+
+# Lustre's dev tools keep their own Bun here. (They add this line themselves if
+# they do not find ".lustre" in this file, along with one for /dist; dist/ is
+# committed on purpose, so that the page as served is in the repository.)
+/.lustre
