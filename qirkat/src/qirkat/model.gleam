@@ -28,6 +28,9 @@ pub type Model {
     light_wins: Int,
     dark_wins: Int,
     draws: Int,
+    /// Counts the changes to `game`. A scheduled computer move carries the
+    /// revision it was scheduled at, and is dropped if the game has changed since.
+    revision: Int,
   )
 }
 
@@ -39,7 +42,7 @@ pub type Msg {
   Redo
   Resign
   Quit
-  AiMove
+  AiMove(Int)
   SetAiStrength(Int)
   ToggleShowMoves
   ToggleTakebacks
@@ -65,6 +68,7 @@ pub fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
       light_wins: 0,
       dark_wins: 0,
       draws: 0,
+      revision: 0,
     ),
     effect.none(),
   )
@@ -79,7 +83,7 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
     Redo -> handle_redo(model)
     Resign -> handle_resign(model)
     Quit -> handle_quit(model)
-    AiMove -> handle_ai_move(model)
+    AiMove(scheduled_at) -> handle_ai_move(model, scheduled_at)
     SetAiStrength(n) -> #(Model(..model, ai_strength: n), effect.none())
     ToggleShowMoves -> #(
       Model(..model, show_moves: !model.show_moves),
@@ -98,9 +102,7 @@ fn handle_set_players(model: Model, n: Int) -> #(Model, Effect(Msg)) {
       // Go to ChooseSide phase
       let new_model =
         Model(
-          ..model,
-          game: GameState(..model.game, phase: ChooseSide),
-          selected: Error(Nil),
+          ..set_game(model, GameState(..model.game, phase: ChooseSide)),
           num_players: 1,
         )
       #(new_model, effect.none())
@@ -113,9 +115,7 @@ fn handle_set_players(model: Model, n: Int) -> #(Model, Effect(Msg)) {
       let new_game = game.new_game()
       let new_model =
         Model(
-          ..model,
-          game: new_game,
-          selected: Error(Nil),
+          ..set_game(model, new_game),
           num_players: n,
           light_mode: light_mode,
           dark_mode: dark_mode,
@@ -134,9 +134,7 @@ fn handle_pick_side(model: Model, player: Player) -> #(Model, Effect(Msg)) {
   let new_game = game.new_game()
   let new_model =
     Model(
-      ..model,
-      game: new_game,
-      selected: Error(Nil),
+      ..set_game(model, new_game),
       num_players: 1,
       light_mode: light_mode,
       dark_mode: dark_mode,
@@ -198,7 +196,7 @@ fn try_move(
       case m {
         move.Step(_, _) -> {
           let new_game = game.apply_move(model.game, m)
-          let new_model = Model(..model, game: new_game, selected: Error(Nil))
+          let new_model = set_game(model, new_game)
           let new_model2 = check_game_over_scores(new_model)
           let eff = maybe_schedule_ai(new_model2)
           #(new_model2, eff)
@@ -207,16 +205,14 @@ fn try_move(
           case segments {
             [first_seg] -> {
               let new_game = game.begin_jump(model.game, first_seg)
-              let new_model =
-                Model(..model, game: new_game, selected: Error(Nil))
+              let new_model = set_game(model, new_game)
               let new_model2 = check_game_over_scores(new_model)
               let eff = maybe_schedule_ai(new_model2)
               #(new_model2, eff)
             }
             [first_seg, ..] -> {
               let new_game = game.begin_jump(model.game, first_seg)
-              let new_model =
-                Model(..model, game: new_game, selected: Error(Nil))
+              let new_model = set_game(model, new_game)
               #(new_model, effect.none())
             }
             [] -> #(model, effect.none())
@@ -247,7 +243,7 @@ fn handle_midjump_click(
         Error(_) -> #(model, effect.none())
         Ok(seg) -> {
           let new_game = game.apply_jump_segment(model.game, seg)
-          let new_model = Model(..model, game: new_game, selected: Error(Nil))
+          let new_model = set_game(model, new_game)
           let new_model2 = check_game_over_scores(new_model)
           let eff = maybe_schedule_ai(new_model2)
           #(new_model2, eff)
@@ -257,7 +253,16 @@ fn handle_midjump_click(
   }
 }
 
-fn handle_ai_move(model: Model) -> #(Model, Effect(Msg)) {
+/// The computer plays only on its own turn, and only if the game is still as
+/// it was when the move was scheduled.
+fn handle_ai_move(model: Model, scheduled_at: Int) -> #(Model, Effect(Msg)) {
+  case scheduled_at == model.revision && is_computer_turn(model) {
+    True -> play_ai_move(model)
+    False -> #(model, effect.none())
+  }
+}
+
+fn play_ai_move(model: Model) -> #(Model, Effect(Msg)) {
   case model.game.phase {
     Playing -> {
       case
@@ -269,7 +274,7 @@ fn handle_ai_move(model: Model) -> #(Model, Effect(Msg)) {
       {
         Ok(m) -> {
           let new_game = game.apply_move(model.game, m)
-          let new_model = Model(..model, game: new_game, selected: Error(Nil))
+          let new_model = set_game(model, new_game)
           let new_model2 = check_game_over_scores(new_model)
           let eff = maybe_schedule_ai(new_model2)
           #(new_model2, eff)
@@ -287,7 +292,7 @@ fn handle_undo(model: Model) -> #(Model, Effect(Msg)) {
     False -> #(model, effect.none())
     True -> {
       let new_game = game.undo(model.game)
-      #(Model(..model, game: new_game, selected: Error(Nil)), effect.none())
+      #(set_game(model, new_game), effect.none())
     }
   }
 }
@@ -297,7 +302,7 @@ fn handle_redo(model: Model) -> #(Model, Effect(Msg)) {
     False -> #(model, effect.none())
     True -> {
       let new_game = game.redo(model.game)
-      let new_model = Model(..model, game: new_game, selected: Error(Nil))
+      let new_model = set_game(model, new_game)
       let eff = maybe_schedule_ai(new_model)
       #(new_model, eff)
     }
@@ -306,26 +311,35 @@ fn handle_redo(model: Model) -> #(Model, Effect(Msg)) {
 
 fn handle_resign(model: Model) -> #(Model, Effect(Msg)) {
   let new_game = game.resign(model.game)
-  let new_model = Model(..model, game: new_game, selected: Error(Nil))
+  let new_model = set_game(model, new_game)
   let new_model2 = check_game_over_scores(new_model)
   #(new_model2, effect.none())
 }
 
 fn handle_quit(model: Model) -> #(Model, Effect(Msg)) {
   #(
-    Model(
-      ..model,
-      game: GameState(
+    set_game(
+      model,
+      GameState(
         board: board.initial_board(),
         current_player: Light,
         phase: Setup,
         history: [],
         redo_stack: [],
       ),
-      selected: Error(Nil),
     ),
     effect.none(),
   )
+}
+
+/// Put a new game state in the model. If it differs from the old one, a
+/// computer move that is already scheduled becomes stale.
+fn set_game(model: Model, new_game: GameState) -> Model {
+  let revision = case new_game == model.game {
+    True -> model.revision
+    False -> model.revision + 1
+  }
+  Model(..model, game: new_game, selected: Error(Nil), revision: revision)
 }
 
 fn is_human_turn(model: Model) -> Bool {
@@ -343,7 +357,7 @@ fn maybe_schedule_ai(model: Model) -> Effect(Msg) {
   case model.game.phase {
     Playing | MidJump(_) ->
       case is_computer_turn(model) {
-        True -> ffi.after(500, AiMove)
+        True -> ffi.after(500, AiMove(model.revision))
         False -> effect.none()
       }
     _ -> effect.none()
