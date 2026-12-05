@@ -11,6 +11,7 @@ Qirkat, also known as alquerque, is a board game that was popular in medieval Sp
 Each side has twelve pieces on a board of five points by five, with only the centre point free. Every point is joined by a line to the points beside, above and below it; diagonal lines meet only at every other point (the corners, the centre and the points in step with them), as on the app's board. Light moves first.
 
 - A piece moves along a line to the next point, if it is free, forward or sideways but never backward.
+- A piece may not step straight back to the point it has just stepped from, however many turns it waits there. Once it has stepped somewhere else, or jumped, that point is open to it again.
 - A piece captures by jumping over an opponent's piece next to it to the free point beyond, in any direction, backward included.
 - If you can jump, you must. When more than one jump is open, you choose.
 - A piece that can jump again from where it lands must go on jumping until it cannot.
@@ -28,7 +29,7 @@ The start screen asks how many players there are (0, 1 or 2; with one, you then 
 
 ## What the full app has that this does not
 
-The [app](https://apps.apple.com/us/app/qirkat/id1552978807) comes with documentation, move suggestions, analysis tools and three short stories. It also plays by one more rule: a piece may not step back to a point it has already moved from, which keeps a game from going round in circles. That rule is left out here, so a game can go round in circles without end, and no game is ever scored as a draw.
+The [app](https://apps.apple.com/us/app/qirkat/id1552978807) comes with documentation, move suggestions, analysis tools and three short stories. It also scores a game as a draw when neither side can move; here the side that moved last wins, and no game is ever scored as a draw.
 
 Two other limits of this version:
 
@@ -83,7 +84,7 @@ A computer move is scheduled half a second ahead and carries a count of the chan
 
 ## Tests
 
-`gleam test` runs 40 tests: the rules and the search in `test/qirkat_test.gleam`; in `test/board_lines_test.gleam` which points the board's lines join, in the rules and in the drawing; and in `test/model_test.gleam` when a scheduled computer move is played and when it is dropped.
+`gleam test` runs 51 tests: the rules and the search in `test/qirkat_test.gleam`; in `test/board_lines_test.gleam` which points the board's lines join, in the rules and in the drawing; in `test/no_stepping_back_test.gleam` the rule against stepping straight back, and that a game between two computers ends; and in `test/model_test.gleam` when a scheduled computer move is played and when it is dropped.
 
 ## History
 
