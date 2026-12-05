@@ -178,8 +178,7 @@ fn try_move(
 ) -> #(Model, Effect(Msg)) {
   let all_moves =
     move.generate_all_moves(model.game.board, model.game.current_player)
-  let moves_from =
-    list.filter(all_moves, fn(m) { move.move_from(m) == from })
+  let moves_from = list.filter(all_moves, fn(m) { move.move_from(m) == from })
 
   let matching =
     list.find(moves_from, fn(m) {
@@ -199,8 +198,7 @@ fn try_move(
       case m {
         move.Step(_, _) -> {
           let new_game = game.apply_move(model.game, m)
-          let new_model =
-            Model(..model, game: new_game, selected: Error(Nil))
+          let new_model = Model(..model, game: new_game, selected: Error(Nil))
           let new_model2 = check_game_over_scores(new_model)
           let eff = maybe_schedule_ai(new_model2)
           #(new_model2, eff)
@@ -243,8 +241,7 @@ fn handle_midjump_click(
           jump_pos,
           model.game.current_player,
         )
-      let matching =
-        list.find(jumps, fn(seg) { seg.to == click_pos })
+      let matching = list.find(jumps, fn(seg) { seg.to == click_pos })
 
       case matching {
         Error(_) -> #(model, effect.none())
@@ -272,8 +269,7 @@ fn handle_ai_move(model: Model) -> #(Model, Effect(Msg)) {
       {
         Ok(m) -> {
           let new_game = game.apply_move(model.game, m)
-          let new_model =
-            Model(..model, game: new_game, selected: Error(Nil))
+          let new_model = Model(..model, game: new_game, selected: Error(Nil))
           let new_model2 = check_game_over_scores(new_model)
           let eff = maybe_schedule_ai(new_model2)
           #(new_model2, eff)
@@ -356,12 +352,9 @@ fn maybe_schedule_ai(model: Model) -> Effect(Msg) {
 
 fn check_game_over_scores(model: Model) -> Model {
   case model.game.phase {
-    GameOver(Ok(Light)) ->
-      Model(..model, light_wins: model.light_wins + 1)
-    GameOver(Ok(Dark)) ->
-      Model(..model, dark_wins: model.dark_wins + 1)
-    GameOver(Error(_)) ->
-      Model(..model, draws: model.draws + 1)
+    GameOver(Ok(Light)) -> Model(..model, light_wins: model.light_wins + 1)
+    GameOver(Ok(Dark)) -> Model(..model, dark_wins: model.dark_wins + 1)
+    GameOver(Error(_)) -> Model(..model, draws: model.draws + 1)
     _ -> model
   }
 }
